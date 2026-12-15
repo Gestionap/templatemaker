@@ -107,7 +107,7 @@
     .workspace {
       flex: 1;
       display: grid;
-      grid-template-columns: 460px 1fr;
+      grid-template-columns: 490px 1fr;
       overflow: hidden;
     }
     @media (max-width: 900px) {
@@ -177,10 +177,81 @@
       font-size: 13px;
       font-family: inherit;
     }
-    .field-group textarea { resize: vertical; min-height: 75px; line-height: 1.4; }
+    .field-group textarea { resize: vertical; min-height: 80px; line-height: 1.45; }
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .format-bar { display: flex; gap: 4px; }
     .hint { font-size: 11px; color: var(--muted); margin: 0; }
+
+    /* Barra de formato enriquecido y alineación */
+    .editor-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+      background: #f8fafc;
+      padding: 5px 6px;
+      border: 1px solid #e2e8f0;
+      border-radius: 5px;
+    }
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+    .tool-btn {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #1e293b;
+      border-radius: 4px;
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      line-height: 1.2;
+      transition: all 0.1s;
+    }
+    .tool-btn:hover { background: #e2e8f0; }
+    .tool-btn.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+    .tool-select {
+      padding: 2px 5px !important;
+      font-size: 11px !important;
+      width: auto !important;
+      height: 24px;
+    }
+
+    /* Selector de logos en cabecera */
+    .logo-selector-box {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .logo-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .logo-check {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text);
+      cursor: pointer;
+      background: #fff;
+      padding: 5px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 5px;
+    }
+    .logo-check:hover { border-color: var(--primary); }
+    .logo-check input { cursor: pointer; }
 
     /* Columna derecha: Vista previa */
     .preview-col {
@@ -301,6 +372,14 @@
   <div id="toast"></div>
 
   <script>
+    // Catálogo de logos institucionales
+    const LOGOS_CATALOG = [
+      { id: 'gestionar', label: 'Gestionar (Principal)', url: 'https://redcomsa.com.ar/img/logo-gestionar.png', isMain: true },
+      { id: 'seguros', label: 'Seguros', url: 'https://redcomsa.com.ar/img/logo-seguros.png', isMain: false },
+      { id: 'prevencion', label: 'Prevención', url: 'https://redcomsa.com.ar/img/logo-prevencion.svg', isMain: false },
+      { id: 'cerplus', label: 'Cerplus', url: 'https://redcomsa.com.ar/img/logo-cerplus.svg', isMain: false }
+    ];
+
     // Estado inicial de la aplicación
     let state = {
       bgColor: '#f4f4f5',
@@ -309,19 +388,25 @@
         {
           id: 1,
           type: 'header',
+          logos: ['gestionar'],
+          logoAlign: 'center',
           title: 'Comunicado Importante',
           subtitle: '',
-          bgColor: '#2563eb',
-          textColor: '#ffffff'
+          bgColor: '#ffffff',
+          textColor: '#0f172a',
+          accentColor: '#2563eb'
         },
         {
           id: 2,
           type: 'text',
+          align: 'left',
+          fontSize: '15px',
           content: 'Hola <b>{{Nombre}}</b>,\n\nTe escribimos desde <b>{{Empresa}}</b> para informarte las novedades correspondientes al día <b>{{Fecha}}</b>.'
         },
         {
           id: 3,
           type: 'box',
+          align: 'left',
           title: 'Resumen de información',
           content: '• Estado: <b>Confirmado</b>\n• Referencia: {{Empresa}}',
           bgColor: '#eff6ff',
@@ -338,12 +423,12 @@
         {
           id: 5,
           type: 'footer',
+          align: 'left',
           content: 'Saludos cordiales,\nEl equipo de trabajo.'
         }
       ]
     };
 
-    // Guarda referencia del último input/textarea enfocado para insertar variables ahí mismo
     let lastFocusedInput = null;
     document.addEventListener('focusin', (e) => {
       if (e.target.matches('textarea, input[type="text"]') && e.target.id !== 'inputSheets') {
@@ -351,9 +436,8 @@
       }
     });
 
-    // Cargar desde localStorage si existe
     function cargarGuardado() {
-      const saved = localStorage.getItem('yamm_builder_state_v1');
+      const saved = localStorage.getItem('yamm_builder_state_v3') || localStorage.getItem('yamm_builder_state_v2');
       if (saved) {
         try {
           state = JSON.parse(saved);
@@ -363,7 +447,7 @@
     }
 
     function guardarEstado() {
-      localStorage.setItem('yamm_builder_state_v1', JSON.stringify(state));
+      localStorage.setItem('yamm_builder_state_v3', JSON.stringify(state));
     }
 
     // --- VARIABLES YAMM ---
@@ -404,7 +488,6 @@
         lastFocusedInput.value = val.substring(0, start) + tag + val.substring(end);
         lastFocusedInput.focus();
         lastFocusedInput.selectionStart = lastFocusedInput.selectionEnd = start + tag.length;
-        // Disparar evento input para actualizar el estado y la vista previa
         lastFocusedInput.dispatchEvent(new Event('input'));
         mostrarToast(`✨ Insertado ${tag}`);
       } else {
@@ -416,12 +499,12 @@
     function agregarBloque(type) {
       const id = Date.now();
       const templates = {
-        header: { id, type: 'header', title: 'Título del correo', subtitle: '', bgColor: '#2563eb', textColor: '#ffffff' },
-        text: { id, type: 'text', content: 'Escribí acá tu mensaje...' },
-        box: { id, type: 'box', title: 'Datos importantes', content: '• Dato 1: ...\n• Dato 2: ...', bgColor: '#f8fafc', borderColor: '#64748b' },
+        header: { id, type: 'header', logos: ['gestionar'], logoAlign: 'center', title: 'Título del correo', subtitle: '', bgColor: '#ffffff', textColor: '#0f172a', accentColor: '#2563eb' },
+        text: { id, type: 'text', align: 'left', fontSize: '15px', content: 'Escribí acá tu mensaje...' },
+        box: { id, type: 'box', align: 'left', title: 'Datos importantes', content: '• Dato 1: ...\n• Dato 2: ...', bgColor: '#f8fafc', borderColor: '#64748b' },
         image: { id, type: 'image', url: '', alt: 'Imagen', width: '100%' },
         button: { id, type: 'button', label: 'Hacer clic acá', url: 'https://', bgColor: '#2563eb', textColor: '#ffffff' },
-        footer: { id, type: 'footer', content: 'Saludos,\nEquipo.' },
+        footer: { id, type: 'footer', align: 'left', content: 'Saludos,\nEquipo.' },
         raw: { id, type: 'raw', html: '' }
       };
       state.blocks.push(templates[type]);
@@ -448,8 +531,24 @@
       renderPreview();
     }
 
-    function actualizarBloque(index, field, value) {
+    function actualizarBloque(index, field, value, reRenderBuilder = false) {
       state.blocks[index][field] = value;
+      guardarEstado();
+      if (reRenderBuilder) renderBuilder();
+      renderPreview();
+    }
+
+    function toggleLogoBloque(index, logoId, checked) {
+      if (!Array.isArray(state.blocks[index].logos)) {
+        state.blocks[index].logos = [];
+      }
+      if (checked) {
+        if (!state.blocks[index].logos.includes(logoId)) {
+          state.blocks[index].logos.push(logoId);
+        }
+      } else {
+        state.blocks[index].logos = state.blocks[index].logos.filter(id => id !== logoId);
+      }
       guardarEstado();
       renderPreview();
     }
@@ -460,6 +559,7 @@
       renderPreview();
     }
 
+    // Herramientas de formato de texto
     function aplicarFormato(index, field, tag) {
       const textarea = document.getElementById(`field-${index}-${field}`);
       if (!textarea) return;
@@ -470,9 +570,65 @@
       textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
       actualizarBloque(index, field, textarea.value);
       textarea.focus();
+      textarea.selectionStart = start;
+      textarea.selectionEnd = start + replacement.length;
     }
 
-    // Convierte links compartidos de Google Drive en links directos de imagen para que Gmail no los bloquee
+    function insertarEnlaceTexto(index, field) {
+      const textarea = document.getElementById(`field-${index}-${field}`);
+      if (!textarea) return;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const selected = textarea.value.substring(start, end) || 'hacer clic acá';
+      const url = prompt('Pegá el link de destino (o una variable como {{Link}}):', 'https://');
+      if (!url) return;
+      const replacement = `<a href="${url}" style="color: #2563eb; text-decoration: underline;">${selected}</a>`;
+      textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+      actualizarBloque(index, field, textarea.value);
+      textarea.focus();
+    }
+
+    function insertarVineta(index, field) {
+      const textarea = document.getElementById(`field-${index}-${field}`);
+      if (!textarea) return;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const prefix = (start > 0 && textarea.value[start - 1] !== '\n') ? '\n• ' : '• ';
+      textarea.value = textarea.value.substring(0, start) + prefix + textarea.value.substring(end);
+      actualizarBloque(index, field, textarea.value);
+      textarea.focus();
+      textarea.selectionStart = textarea.selectionEnd = start + prefix.length;
+    }
+
+    function renderEditorToolbar(idx, field, currentAlign, includeFontSize = false, currentSize = '15px') {
+      const align = currentAlign || 'left';
+      return `
+        <div class="editor-toolbar">
+          <div class="toolbar-group" title="Formato de texto (seleccioná el texto primero)">
+            <button type="button" class="tool-btn" onclick="aplicarFormato(${idx}, '${field}', 'b')"><b>N</b></button>
+            <button type="button" class="tool-btn" onclick="aplicarFormato(${idx}, '${field}', 'i')"><i>K</i></button>
+            <button type="button" class="tool-btn" onclick="aplicarFormato(${idx}, '${field}', 'u')"><u>S</u></button>
+            <button type="button" class="tool-btn" onclick="aplicarFormato(${idx}, '${field}', 's')"><s>T</s></button>
+            <button type="button" class="tool-btn" onclick="insertarEnlaceTexto(${idx}, '${field}')" title="Insertar enlace">🔗</button>
+            <button type="button" class="tool-btn" onclick="insertarVineta(${idx}, '${field}')" title="Insertar viñeta">• Lista</button>
+          </div>
+          <div class="toolbar-group" title="Alineación del párrafo">
+            <button type="button" class="tool-btn ${align === 'left' ? 'active' : ''}" onclick="actualizarBloque(${idx}, 'align', 'left', true)" title="Alinear a la izquierda">⬅ Izq</button>
+            <button type="button" class="tool-btn ${align === 'center' ? 'active' : ''}" onclick="actualizarBloque(${idx}, 'align', 'center', true)" title="Centrar texto">↔ Centro</button>
+            <button type="button" class="tool-btn ${align === 'right' ? 'active' : ''}" onclick="actualizarBloque(${idx}, 'align', 'right', true)" title="Alinear a la derecha">➡ Der</button>
+            <button type="button" class="tool-btn ${align === 'justify' ? 'active' : ''}" onclick="actualizarBloque(${idx}, 'align', 'justify', true)" title="Justificar texto">☰ Justif.</button>
+          </div>
+          ${includeFontSize ? `
+            <select class="tool-select" title="Tamaño de letra" onchange="actualizarBloque(${idx}, 'fontSize', this.value)">
+              <option value="13px" ${currentSize === '13px' ? 'selected' : ''}>Chica (13px)</option>
+              <option value="15px" ${(currentSize === '15px' || !currentSize) ? 'selected' : ''}>Normal (15px)</option>
+              <option value="17px" ${currentSize === '17px' ? 'selected' : ''}>Grande (17px)</option>
+            </select>
+          ` : ''}
+        </div>
+      `;
+    }
+
     function normalizarUrlImagen(url) {
       if (!url) return '';
       const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) ||
@@ -488,7 +644,7 @@
       list.innerHTML = '';
 
       const nombresBloques = {
-        header: '🎨 Encabezado',
+        header: '🎨 Encabezado y Logos',
         text: '📝 Párrafo de texto',
         box: '📌 Caja destacada',
         image: '🖼️ Imagen por URL',
@@ -503,35 +659,55 @@
 
         let bodyHtml = '';
         if (b.type === 'header') {
+          const selectedLogos = b.logos || [];
+          const checkboxesHtml = LOGOS_CATALOG.map(logo => `
+            <label class="logo-check">
+              <input type="checkbox" ${selectedLogos.includes(logo.id) ? 'checked' : ''} onchange="toggleLogoBloque(${idx}, '${logo.id}', this.checked)">
+              <span>${logo.label}</span>
+            </label>
+          `).join('');
+
           bodyHtml = `
             <div class="field-group">
-              <label>Título principal</label>
+              <label>Logos a mostrar en la cabecera:</label>
+              <div class="logo-selector-box">
+                <div class="logo-grid">${checkboxesHtml}</div>
+                <div style="display:flex; align-items:center; justify-content:space-between; margin-top:4px;">
+                  <span style="font-size:11px; color:var(--muted);">Alineación de logos:</span>
+                  <select style="width:auto; padding:3px 6px; font-size:11px;" onchange="actualizarBloque(${idx}, 'logoAlign', this.value)">
+                    <option value="center" ${(b.logoAlign || 'center') === 'center' ? 'selected' : ''}>Centrados</option>
+                    <option value="split" ${b.logoAlign === 'split' ? 'selected' : ''}>Principal izquierda / Depto derecha</option>
+                    <option value="left" ${b.logoAlign === 'left' ? 'selected' : ''}>Izquierda</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div class="field-group">
+              <label>Título principal (opcional)</label>
               <input type="text" value="${escapeAttr(b.title)}" oninput="actualizarBloque(${idx}, 'title', this.value)">
             </div>
             <div class="field-group">
               <label>Subtítulo (opcional)</label>
               <input type="text" value="${escapeAttr(b.subtitle)}" oninput="actualizarBloque(${idx}, 'subtitle', this.value)">
             </div>
-            <div class="row-2">
+            <div class="row-2" style="grid-template-columns: 1fr 1fr 1fr;">
               <div class="field-group">
-                <label>Color de fondo</label>
-                <input type="color" value="${b.bgColor}" onchange="actualizarBloque(${idx}, 'bgColor', this.value)">
+                <label>Fondo</label>
+                <input type="color" value="${b.bgColor || '#ffffff'}" onchange="actualizarBloque(${idx}, 'bgColor', this.value)">
               </div>
               <div class="field-group">
-                <label>Color de letra</label>
-                <input type="color" value="${b.textColor}" onchange="actualizarBloque(${idx}, 'textColor', this.value)">
+                <label>Texto</label>
+                <input type="color" value="${b.textColor || '#0f172a'}" onchange="actualizarBloque(${idx}, 'textColor', this.value)">
+              </div>
+              <div class="field-group">
+                <label>Línea inferior</label>
+                <input type="color" value="${b.accentColor || '#2563eb'}" onchange="actualizarBloque(${idx}, 'accentColor', this.value)">
               </div>
             </div>`;
         } else if (b.type === 'text') {
           bodyHtml = `
             <div class="field-group">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label>Contenido del mensaje</label>
-                <div class="format-bar">
-                  <button type="button" class="btn btn-light btn-xs" onclick="aplicarFormato(${idx}, 'content', 'b')"><b>Negrita</b></button>
-                  <button type="button" class="btn btn-light btn-xs" onclick="aplicarFormato(${idx}, 'content', 'i')"><i>Cursiva</i></button>
-                </div>
-              </div>
+              ${renderEditorToolbar(idx, 'content', b.align, true, b.fontSize)}
               <textarea id="field-${idx}-content" oninput="actualizarBloque(${idx}, 'content', this.value)">${escapeHtml(b.content)}</textarea>
             </div>`;
         } else if (b.type === 'box') {
@@ -541,10 +717,7 @@
               <input type="text" value="${escapeAttr(b.title)}" oninput="actualizarBloque(${idx}, 'title', this.value)">
             </div>
             <div class="field-group">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <label>Detalle</label>
-                <button type="button" class="btn btn-light btn-xs" onclick="aplicarFormato(${idx}, 'content', 'b')"><b>Negrita</b></button>
-              </div>
+              ${renderEditorToolbar(idx, 'content', b.align, false)}
               <textarea id="field-${idx}-content" oninput="actualizarBloque(${idx}, 'content', this.value)">${escapeHtml(b.content)}</textarea>
             </div>
             <div class="row-2">
@@ -597,7 +770,7 @@
         } else if (b.type === 'footer') {
           bodyHtml = `
             <div class="field-group">
-              <label>Texto de cierre / firma</label>
+              ${renderEditorToolbar(idx, 'content', b.align, false)}
               <textarea id="field-${idx}-content" oninput="actualizarBloque(${idx}, 'content', this.value)">${escapeHtml(b.content)}</textarea>
             </div>`;
         } else if (b.type === 'raw') {
@@ -628,32 +801,80 @@
       return (str || '').replace(/\n/g, '<br>');
     }
 
+    function renderHeaderLogos(b) {
+      const selectedIds = b.logos || [];
+      const activeLogos = LOGOS_CATALOG.filter(l => selectedIds.includes(l.id));
+      if (activeLogos.length === 0) return '';
+
+      const align = b.logoAlign || 'center';
+      const marginBottom = (b.title || b.subtitle) ? '16px' : '0';
+
+      if (align === 'split' && activeLogos.length > 1) {
+        const mainLogo = activeLogos.find(l => l.isMain) || activeLogos[0];
+        const deptLogos = activeLogos.filter(l => l.id !== mainLogo.id);
+        const deptImgs = deptLogos.map(l =>
+          `<img src="${l.url}" alt="${l.label}" height="40" style="height: 40px; max-height: 40px; width: auto; display: inline-block; vertical-align: middle; border: 0; margin-left: 12px;">`
+        ).join('');
+
+        return `
+          <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom: ${marginBottom};">
+            <tr>
+              <td align="left" valign="middle">
+                <img src="${mainLogo.url}" alt="${mainLogo.label}" height="44" style="height: 44px; max-height: 44px; width: auto; display: inline-block; vertical-align: middle; border: 0;">
+              </td>
+              <td align="right" valign="middle">
+                ${deptImgs}
+              </td>
+            </tr>
+          </table>`;
+      }
+
+      const textAlign = align === 'left' ? 'left' : 'center';
+      const imgsHtml = activeLogos.map((l, i) => {
+        const h = l.isMain ? 46 : 40;
+        const margin = i > 0 ? 'margin-left: 18px;' : '';
+        return `<img src="${l.url}" alt="${l.label}" height="${h}" style="height: ${h}px; max-height: ${h}px; width: auto; display: inline-block; vertical-align: middle; border: 0; ${margin}">`;
+      }).join('');
+
+      return `
+        <div style="text-align: ${textAlign}; margin-bottom: ${marginBottom};">
+          ${imgsHtml}
+        </div>`;
+    }
+
     function generarTablaEmail() {
       const rowsHtml = state.blocks.map(b => {
         if (b.type === 'header') {
+          const logosBlock = renderHeaderLogos(b);
+          const textAlign = (b.logoAlign === 'left') ? 'left' : 'center';
+          const accent = b.accentColor || '#2563eb';
           return `
             <tr>
-              <td style="background-color: ${b.bgColor}; color: ${b.textColor}; padding: 26px 30px; text-align: center;">
-                <h1 style="margin: 0; font-size: 22px; font-weight: bold; font-family: Arial, Helvetica, sans-serif; color: ${b.textColor};">${b.title}</h1>
-                ${b.subtitle ? `<p style="margin: 8px 0 0 0; font-size: 14px; font-family: Arial, Helvetica, sans-serif; color: ${b.textColor}; opacity: 0.9;">${b.subtitle}</p>` : ''}
+              <td style="background-color: ${b.bgColor || '#ffffff'}; color: ${b.textColor || '#0f172a'}; padding: 24px 30px; text-align: ${textAlign}; border-bottom: 3px solid ${accent};">
+                ${logosBlock}
+                ${b.title ? `<h1 style="margin: 0; font-size: 22px; font-weight: bold; font-family: Arial, Helvetica, sans-serif; color: ${b.textColor || '#0f172a'};">${b.title}</h1>` : ''}
+                ${b.subtitle ? `<p style="margin: 8px 0 0 0; font-size: 14px; font-family: Arial, Helvetica, sans-serif; color: ${b.textColor || '#0f172a'}; opacity: 0.85;">${b.subtitle}</p>` : ''}
               </td>
             </tr>`;
         }
         if (b.type === 'text') {
+          const align = b.align || 'left';
+          const fSize = b.fontSize || '15px';
           return `
             <tr>
-              <td style="padding: 18px 30px; color: #333333; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+              <td align="${align === 'justify' ? 'left' : align}" style="padding: 18px 30px; color: #333333; font-size: ${fSize}; line-height: 1.6; font-family: Arial, Helvetica, sans-serif; text-align: ${align};">
                 ${nl2br(b.content)}
               </td>
             </tr>`;
         }
         if (b.type === 'box') {
+          const align = b.align || 'left';
           return `
             <tr>
               <td style="padding: 10px 30px;">
                 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: ${b.bgColor}; border-left: 4px solid ${b.borderColor}; border-radius: 4px;">
                   <tr>
-                    <td style="padding: 16px 20px; font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 14px; line-height: 1.5;">
+                    <td align="${align === 'justify' ? 'left' : align}" style="padding: 16px 20px; font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 14px; line-height: 1.5; text-align: ${align};">
                       ${b.title ? `<div style="font-weight: bold; font-size: 15px; margin-bottom: 6px; color: #0f172a;">${b.title}</div>` : ''}
                       ${nl2br(b.content)}
                     </td>
@@ -689,9 +910,10 @@
             </tr>`;
         }
         if (b.type === 'footer') {
+          const align = b.align || 'left';
           return `
             <tr>
-              <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px 30px; color: #64748b; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+              <td align="${align === 'justify' ? 'left' : align}" style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px 30px; color: #64748b; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif; text-align: ${align};">
                 ${nl2br(b.content)}
               </td>
             </tr>`;
@@ -723,7 +945,6 @@
     }
 
     // --- ACCIONES DE EXPORTACIÓN E IMPORTACIÓN ---
-    // Replica exactamente abrir el HTML en el navegador, hacer Ctrl+A y Ctrl+C
     function copiarComoCtrlA() {
       const area = document.getElementById('email-render-area');
       const selection = window.getSelection();
@@ -789,7 +1010,8 @@ ${generarTablaEmail()}
     function reiniciarPlantilla() {
       if (confirm('¿Querés vaciar los bloques actuales para empezar una plantilla desde cero?')) {
         state.blocks = [
-          { id: Date.now(), type: 'text', content: 'Hola <b>{{Nombre}}</b>,\n\nEscribí acá tu mensaje...' }
+          { id: Date.now(), type: 'header', logos: ['gestionar'], logoAlign: 'center', title: '', subtitle: '', bgColor: '#ffffff', textColor: '#0f172a', accentColor: '#2563eb' },
+          { id: Date.now() + 1, type: 'text', align: 'left', fontSize: '15px', content: 'Hola <b>{{Nombre}}</b>,\n\nEscribí acá tu mensaje...' }
         ];
         guardarEstado();
         renderBuilder();
@@ -811,7 +1033,6 @@ ${generarTablaEmail()}
       setTimeout(() => t.classList.remove('show'), 3500);
     }
 
-    // Inicializar
     cargarGuardado();
     renderChips();
     renderBuilder();
