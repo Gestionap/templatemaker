@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Armador de Plantillas YAMM</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #059669;
+      --success-hover: #047857;
+      --dark: #0f172a;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body, html {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Barra superior */
+    .topbar {
+      background: var(--dark);
+      color: #fff;
+      padding: 10px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .topbar h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    /* Barra de Variables YAMM */
+    .yamm-bar {
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #334155;
+      font-size: 13px;
+    }
+    .yamm-bar input {
+      padding: 6px 10px;
+      border-radius: 5px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 12px;
+      width: 270px;
+    }
+    .chips-container { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .chip {
+      background: #0284c7;
+      color: #fff;
+      border: none;
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-family: monospace;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .chip:hover { background: #0369a1; transform: translateY(-1px); }
+
+    /* Botones */
+    .btn {
+      padding: 7px 13px;
+      border: none;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-outline { background: #334155; color: #fff; }
+    .btn-outline:hover { background: #475569; }
+    .btn-light { background: #e2e8f0; color: var(--text); }
+    .btn-light:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-xs { padding: 4px 8px; font-size: 11px; }
+
+    /* Layout principal dividido */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      overflow: hidden;
+    }
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; overflow-y: auto; }
+    }
+
+    /* Columna izquierda: Constructor */
+    .builder-col {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .add-blocks-bar {
+      padding: 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .add-blocks-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .add-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+    .blocks-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Tarjeta de cada bloque */
+    .block-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+    }
+    .block-header {
+      background: #f8fafc;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px 8px 0 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .block-controls { display: flex; gap: 4px; }
+    .block-body { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .field-group { display: flex; flex-direction: column; gap: 4px; }
+    .field-group label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .field-group input[type="text"],
+    .field-group textarea,
+    .field-group select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .field-group textarea { resize: vertical; min-height: 75px; line-height: 1.4; }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .format-bar { display: flex; gap: 4px; }
+    .hint { font-size: 11px; color: var(--muted); margin: 0; }
+
+    /* Columna derecha: Vista previa */
+    .preview-col {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+    .preview-toolbar {
+      background: #f8fafc;
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .preview-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+    }
+    #email-render-area {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    /* Modal para importar HTML viejo */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6);
+      display: none; align-items: center; justify-content: center; z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; width: 90%; max-width: 560px; border-radius: 10px;
+      padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal textarea { width: 100%; height: 200px; font-family: monospace; font-size: 12px; padding: 10px; }
+
+    /* Toast */
+    #toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--dark); color: #fff;
+      padding: 12px 18px; border-radius: 8px; font-size: 13px; font-weight: 500;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 999;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+    }
+    #toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+
+  <!-- Barra superior -->
+  <div class="topbar">
+    <h1>✉️ Armador de Plantillas para YAMM</h1>
+    <div class="topbar-actions">
+      <button class="btn btn-outline" onclick="abrirModalImportar()">📥 Importar HTML viejo</button>
+      <button class="btn btn-outline" onclick="reiniciarPlantilla()">🗑️ Limpiar todo</button>
+      <button class="btn btn-success" onclick="copiarComoCtrlA()">📋 Copiar para pegar en Gmail</button>
+      <button class="btn btn-primary" onclick="descargarHTML()">⬇️ Descargar .html</button>
+    </div>
+  </div>
+
+  <!-- Barra dinámica de Variables YAMM -->
+  <div class="yamm-bar">
+    <strong>Variables YAMM:</strong>
+    <input type="text" id="inputSheets" placeholder="Pegá la fila 1 de Sheets (ej: Nombre  Monto  Fecha)..." onkeydown="if(event.key==='Enter') crearChipsYamm()">
+    <button class="btn btn-primary btn-xs" onclick="crearChipsYamm()">+ Cargar columnas</button>
+    <div class="chips-container" id="chipsContainer"></div>
+  </div>
+
+  <!-- Espacio de trabajo -->
+  <div class="workspace">
+    <!-- Panel izquierdo: Bloques editables -->
+    <div class="builder-col">
+      <div class="add-blocks-bar">
+        <span class="add-blocks-title">Agregar bloque al mail:</span>
+        <div class="add-buttons">
+          <button class="btn btn-light btn-xs" onclick="agregarBloque('header')">🎨 Encabezado</button>
+          <button class="btn btn-light btn-xs" onclick="agregarBloque('text')">📝 Texto</button>
+          <button class="btn btn-light btn-xs" onclick="agregarBloque('box')">📌 Caja destacada</button>
+          <button class="btn btn-light btn-xs" onclick="agregarBloque('image')">🖼️ Imagen (URL)</button>
+          <button class="btn btn-light btn-xs" onclick="agregarBloque('button')">🔘 Botón</button>
+          <button class="btn btn-light btn-xs" onclick="agregarBloque('footer')">🔻 Pie / Firma</button>
+        </div>
+      </div>
+      <div class="blocks-list" id="blocksList"></div>
+    </div>
+
+    <!-- Panel derecho: Vista previa real -->
+    <div class="preview-col">
+      <div class="preview-toolbar">
+        <span><strong>Vista previa exacta</strong> (así se va a pegar en Gmail)</span>
+        <label style="cursor:pointer; display:flex; align-items:center; gap:5px;">
+          Color de fondo del mail:
+          <input type="color" id="bgColorInput" value="#f4f4f5" onchange="actualizarConfigGlobal()">
+        </label>
+      </div>
+      <div class="preview-scroll">
+        <div id="email-render-area"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Importar HTML -->
+  <div class="modal-backdrop" id="modalImportar">
+    <div class="modal">
+      <h3 style="margin:0;">Pegar código HTML existente</h3>
+      <p class="hint">Si tenés un archivo HTML viejo, abrilo con el Bloc de Notas, copiá todo el código y pegalo acá para sumarlo a tu plantilla.</p>
+      <textarea id="htmlImportTextarea" placeholder="Pegá acá el código <table>...</table>"></textarea>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn btn-light" onclick="cerrarModalImportar()">Cancelar</button>
+        <button class="btn btn-primary" onclick="confirmarImportarHTML()">Agregar a la plantilla</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    // Estado inicial de la aplicación
+    let state = {
+      bgColor: '#f4f4f5',
+      variables: ['Nombre', 'Empresa', 'Fecha'],
+      blocks: [
+        {
+          id: 1,
+          type: 'header',
+          title: 'Comunicado Importante',
+          subtitle: '',
+          bgColor: '#2563eb',
+          textColor: '#ffffff'
+        },
+        {
+          id: 2,
+          type: 'text',
+          content: 'Hola <b>{{Nombre}}</b>,\n\nTe escribimos desde <b>{{Empresa}}</b> para informarte las novedades correspondientes al día <b>{{Fecha}}</b>.'
+        },
+        {
+          id: 3,
+          type: 'box',
+          title: 'Resumen de información',
+          content: '• Estado: <b>Confirmado</b>\n• Referencia: {{Empresa}}',
+          bgColor: '#eff6ff',
+          borderColor: '#2563eb'
+        },
+        {
+          id: 4,
+          type: 'button',
+          label: 'Ingresar al portal',
+          url: 'https://',
+          bgColor: '#2563eb',
+          textColor: '#ffffff'
+        },
+        {
+          id: 5,
+          type: 'footer',
+          content: 'Saludos cordiales,\nEl equipo de trabajo.'
+        }
+      ]
+    };
+
+    // Guarda referencia del último input/textarea enfocado para insertar variables ahí mismo
+    let lastFocusedInput = null;
+    document.addEventListener('focusin', (e) => {
+      if (e.target.matches('textarea, input[type="text"]') && e.target.id !== 'inputSheets') {
+        lastFocusedInput = e.target;
+      }
+    });
+
+    // Cargar desde localStorage si existe
+    function cargarGuardado() {
+      const saved = localStorage.getItem('yamm_builder_state_v1');
+      if (saved) {
+        try {
+          state = JSON.parse(saved);
+          document.getElementById('bgColorInput').value = state.bgColor || '#f4f4f5';
+        } catch (e) {}
+      }
+    }
+
+    function guardarEstado() {
+      localStorage.setItem('yamm_builder_state_v1', JSON.stringify(state));
+    }
+
+    // --- VARIABLES YAMM ---
+    function renderChips() {
+      const container = document.getElementById('chipsContainer');
+      container.innerHTML = '';
+      state.variables.forEach(v => {
+        const tag = v.startsWith('{{') ? v : `{{${v}}}`;
+        const btn = document.createElement('button');
+        btn.className = 'chip';
+        btn.textContent = tag;
+        btn.title = 'Clic para insertar en el texto';
+        btn.onclick = () => insertarVariable(tag);
+        container.appendChild(btn);
+      });
+    }
+
+    function crearChipsYamm() {
+      const input = document.getElementById('inputSheets');
+      const raw = input.value.trim();
+      if (!raw) return;
+      const cols = raw.split(/[\t,;]+/).map(c => c.trim().replace(/^{{|}}$/g, '')).filter(Boolean);
+      if (cols.length > 0) {
+        state.variables = cols;
+        guardarEstado();
+        renderChips();
+        input.value = '';
+        mostrarToast(`✅ ${cols.length} variables cargadas. Hacé clic en cualquiera para insertarla.`);
+      }
+    }
+
+    function insertarVariable(tag) {
+      navigator.clipboard.writeText(tag).catch(() => {});
+      if (lastFocusedInput && document.body.contains(lastFocusedInput)) {
+        const start = lastFocusedInput.selectionStart || 0;
+        const end = lastFocusedInput.selectionEnd || 0;
+        const val = lastFocusedInput.value;
+        lastFocusedInput.value = val.substring(0, start) + tag + val.substring(end);
+        lastFocusedInput.focus();
+        lastFocusedInput.selectionStart = lastFocusedInput.selectionEnd = start + tag.length;
+        // Disparar evento input para actualizar el estado y la vista previa
+        lastFocusedInput.dispatchEvent(new Event('input'));
+        mostrarToast(`✨ Insertado ${tag}`);
+      } else {
+        mostrarToast(`📋 Copiado ${tag} — Hacé clic en un texto y pegalo con Ctrl+V`);
+      }
+    }
+
+    // --- BLOQUES DEL CONSTRUCTOR ---
+    function agregarBloque(type) {
+      const id = Date.now();
+      const templates = {
+        header: { id, type: 'header', title: 'Título del correo', subtitle: '', bgColor: '#2563eb', textColor: '#ffffff' },
+        text: { id, type: 'text', content: 'Escribí acá tu mensaje...' },
+        box: { id, type: 'box', title: 'Datos importantes', content: '• Dato 1: ...\n• Dato 2: ...', bgColor: '#f8fafc', borderColor: '#64748b' },
+        image: { id, type: 'image', url: '', alt: 'Imagen', width: '100%' },
+        button: { id, type: 'button', label: 'Hacer clic acá', url: 'https://', bgColor: '#2563eb', textColor: '#ffffff' },
+        footer: { id, type: 'footer', content: 'Saludos,\nEquipo.' },
+        raw: { id, type: 'raw', html: '' }
+      };
+      state.blocks.push(templates[type]);
+      guardarEstado();
+      renderBuilder();
+      renderPreview();
+    }
+
+    function moverBloque(index, dir) {
+      const newIndex = index + dir;
+      if (newIndex < 0 || newIndex >= state.blocks.length) return;
+      const temp = state.blocks[index];
+      state.blocks[index] = state.blocks[newIndex];
+      state.blocks[newIndex] = temp;
+      guardarEstado();
+      renderBuilder();
+      renderPreview();
+    }
+
+    function eliminarBloque(index) {
+      state.blocks.splice(index, 1);
+      guardarEstado();
+      renderBuilder();
+      renderPreview();
+    }
+
+    function actualizarBloque(index, field, value) {
+      state.blocks[index][field] = value;
+      guardarEstado();
+      renderPreview();
+    }
+
+    function actualizarConfigGlobal() {
+      state.bgColor = document.getElementById('bgColorInput').value;
+      guardarEstado();
+      renderPreview();
+    }
+
+    function aplicarFormato(index, field, tag) {
+      const textarea = document.getElementById(`field-${index}-${field}`);
+      if (!textarea) return;
+      const start = textarea.selectionStart;
+      const end = textarea.selectionEnd;
+      const selected = textarea.value.substring(start, end) || 'texto';
+      const replacement = `<${tag}>${selected}</${tag}>`;
+      textarea.value = textarea.value.substring(0, start) + replacement + textarea.value.substring(end);
+      actualizarBloque(index, field, textarea.value);
+      textarea.focus();
+    }
+
+    // Convierte links compartidos de Google Drive en links directos de imagen para que Gmail no los bloquee
+    function normalizarUrlImagen(url) {
+      if (!url) return '';
+      const driveMatch = url.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+                         url.match(/drive\.google\.com\/open\?id=([a-zA-Z0-9_-]+)/);
+      if (driveMatch && driveMatch[1]) {
+        return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
+      }
+      return url.trim();
+    }
+
+    function renderBuilder() {
+      const list = document.getElementById('blocksList');
+      list.innerHTML = '';
+
+      const nombresBloques = {
+        header: '🎨 Encabezado',
+        text: '📝 Párrafo de texto',
+        box: '📌 Caja destacada',
+        image: '🖼️ Imagen por URL',
+        button: '🔘 Botón de acción',
+        footer: '🔻 Pie / Firma',
+        raw: '🧩 Bloque HTML importado'
+      };
+
+      state.blocks.forEach((b, idx) => {
+        const card = document.createElement('div');
+        card.className = 'block-card';
+
+        let bodyHtml = '';
+        if (b.type === 'header') {
+          bodyHtml = `
+            <div class="field-group">
+              <label>Título principal</label>
+              <input type="text" value="${escapeAttr(b.title)}" oninput="actualizarBloque(${idx}, 'title', this.value)">
+            </div>
+            <div class="field-group">
+              <label>Subtítulo (opcional)</label>
+              <input type="text" value="${escapeAttr(b.subtitle)}" oninput="actualizarBloque(${idx}, 'subtitle', this.value)">
+            </div>
+            <div class="row-2">
+              <div class="field-group">
+                <label>Color de fondo</label>
+                <input type="color" value="${b.bgColor}" onchange="actualizarBloque(${idx}, 'bgColor', this.value)">
+              </div>
+              <div class="field-group">
+                <label>Color de letra</label>
+                <input type="color" value="${b.textColor}" onchange="actualizarBloque(${idx}, 'textColor', this.value)">
+              </div>
+            </div>`;
+        } else if (b.type === 'text') {
+          bodyHtml = `
+            <div class="field-group">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label>Contenido del mensaje</label>
+                <div class="format-bar">
+                  <button type="button" class="btn btn-light btn-xs" onclick="aplicarFormato(${idx}, 'content', 'b')"><b>Negrita</b></button>
+                  <button type="button" class="btn btn-light btn-xs" onclick="aplicarFormato(${idx}, 'content', 'i')"><i>Cursiva</i></button>
+                </div>
+              </div>
+              <textarea id="field-${idx}-content" oninput="actualizarBloque(${idx}, 'content', this.value)">${escapeHtml(b.content)}</textarea>
+            </div>`;
+        } else if (b.type === 'box') {
+          bodyHtml = `
+            <div class="field-group">
+              <label>Título del recuadro</label>
+              <input type="text" value="${escapeAttr(b.title)}" oninput="actualizarBloque(${idx}, 'title', this.value)">
+            </div>
+            <div class="field-group">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label>Detalle</label>
+                <button type="button" class="btn btn-light btn-xs" onclick="aplicarFormato(${idx}, 'content', 'b')"><b>Negrita</b></button>
+              </div>
+              <textarea id="field-${idx}-content" oninput="actualizarBloque(${idx}, 'content', this.value)">${escapeHtml(b.content)}</textarea>
+            </div>
+            <div class="row-2">
+              <div class="field-group">
+                <label>Fondo suave</label>
+                <input type="color" value="${b.bgColor}" onchange="actualizarBloque(${idx}, 'bgColor', this.value)">
+              </div>
+              <div class="field-group">
+                <label>Color borde izquierdo</label>
+                <input type="color" value="${b.borderColor}" onchange="actualizarBloque(${idx}, 'borderColor', this.value)">
+              </div>
+            </div>`;
+        } else if (b.type === 'image') {
+          bodyHtml = `
+            <div class="field-group">
+              <label>Link de la imagen (URL pública o link de Google Drive)</label>
+              <input type="text" placeholder="https://..." value="${escapeAttr(b.url)}" oninput="actualizarBloque(${idx}, 'url', this.value)">
+              <p class="hint">💡 Si pegás un link compartido de Google Drive (con acceso público), se adapta solo para Gmail.</p>
+            </div>
+            <div class="field-group">
+              <label>Ancho</label>
+              <select onchange="actualizarBloque(${idx}, 'width', this.value)">
+                <option value="100%" ${b.width === '100%' ? 'selected' : ''}>Ancho completo (100%)</option>
+                <option value="300px" ${b.width === '300px' ? 'selected' : ''}>Mediana / Logo (300px)</option>
+                <option value="180px" ${b.width === '180px' ? 'selected' : ''}>Chica / Logo (180px)</option>
+              </select>
+            </div>`;
+        } else if (b.type === 'button') {
+          bodyHtml = `
+            <div class="row-2">
+              <div class="field-group">
+                <label>Texto del botón</label>
+                <input type="text" value="${escapeAttr(b.label)}" oninput="actualizarBloque(${idx}, 'label', this.value)">
+              </div>
+              <div class="field-group">
+                <label>Link de destino (o {{Variable}})</label>
+                <input type="text" value="${escapeAttr(b.url)}" oninput="actualizarBloque(${idx}, 'url', this.value)">
+              </div>
+            </div>
+            <div class="row-2">
+              <div class="field-group">
+                <label>Color botón</label>
+                <input type="color" value="${b.bgColor}" onchange="actualizarBloque(${idx}, 'bgColor', this.value)">
+              </div>
+              <div class="field-group">
+                <label>Color texto</label>
+                <input type="color" value="${b.textColor}" onchange="actualizarBloque(${idx}, 'textColor', this.value)">
+              </div>
+            </div>`;
+        } else if (b.type === 'footer') {
+          bodyHtml = `
+            <div class="field-group">
+              <label>Texto de cierre / firma</label>
+              <textarea id="field-${idx}-content" oninput="actualizarBloque(${idx}, 'content', this.value)">${escapeHtml(b.content)}</textarea>
+            </div>`;
+        } else if (b.type === 'raw') {
+          bodyHtml = `
+            <div class="field-group">
+              <label>Código HTML importado (podés editar variables {{...}} acá)</label>
+              <textarea id="field-${idx}-html" style="font-family:monospace; font-size:12px;" oninput="actualizarBloque(${idx}, 'html', this.value)">${escapeHtml(b.html)}</textarea>
+            </div>`;
+        }
+
+        card.innerHTML = `
+          <div class="block-header">
+            <span>${nombresBloques[b.type]}</span>
+            <div class="block-controls">
+              <button class="btn btn-light btn-xs" onclick="moverBloque(${idx}, -1)" title="Subir">⬆️</button>
+              <button class="btn btn-light btn-xs" onclick="moverBloque(${idx}, 1)" title="Bajar">⬇️</button>
+              <button class="btn btn-danger btn-xs" onclick="eliminarBloque(${idx})" title="Eliminar">✕</button>
+            </div>
+          </div>
+          <div class="block-body">${bodyHtml}</div>
+        `;
+        list.appendChild(card);
+      });
+    }
+
+    // --- GENERACIÓN DE HTML COMPATIBLE CON GMAIL Y YAMM ---
+    function nl2br(str) {
+      return (str || '').replace(/\n/g, '<br>');
+    }
+
+    function generarTablaEmail() {
+      const rowsHtml = state.blocks.map(b => {
+        if (b.type === 'header') {
+          return `
+            <tr>
+              <td style="background-color: ${b.bgColor}; color: ${b.textColor}; padding: 26px 30px; text-align: center;">
+                <h1 style="margin: 0; font-size: 22px; font-weight: bold; font-family: Arial, Helvetica, sans-serif; color: ${b.textColor};">${b.title}</h1>
+                ${b.subtitle ? `<p style="margin: 8px 0 0 0; font-size: 14px; font-family: Arial, Helvetica, sans-serif; color: ${b.textColor}; opacity: 0.9;">${b.subtitle}</p>` : ''}
+              </td>
+            </tr>`;
+        }
+        if (b.type === 'text') {
+          return `
+            <tr>
+              <td style="padding: 18px 30px; color: #333333; font-size: 15px; line-height: 1.6; font-family: Arial, Helvetica, sans-serif;">
+                ${nl2br(b.content)}
+              </td>
+            </tr>`;
+        }
+        if (b.type === 'box') {
+          return `
+            <tr>
+              <td style="padding: 10px 30px;">
+                <table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: ${b.bgColor}; border-left: 4px solid ${b.borderColor}; border-radius: 4px;">
+                  <tr>
+                    <td style="padding: 16px 20px; font-family: Arial, Helvetica, sans-serif; color: #1e293b; font-size: 14px; line-height: 1.5;">
+                      ${b.title ? `<div style="font-weight: bold; font-size: 15px; margin-bottom: 6px; color: #0f172a;">${b.title}</div>` : ''}
+                      ${nl2br(b.content)}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>`;
+        }
+        if (b.type === 'image') {
+          const cleanUrl = normalizarUrlImagen(b.url);
+          if (!cleanUrl) return '';
+          return `
+            <tr>
+              <td style="padding: 14px 30px; text-align: center;">
+                <img src="${cleanUrl}" alt="Imagen" style="max-width: 100%; width: ${b.width}; height: auto; display: inline-block; border: 0; border-radius: 4px;">
+              </td>
+            </tr>`;
+        }
+        if (b.type === 'button') {
+          return `
+            <tr>
+              <td style="padding: 20px 30px; text-align: center;">
+                <table cellpadding="0" cellspacing="0" border="0" style="margin: 0 auto;">
+                  <tr>
+                    <td align="center" bgcolor="${b.bgColor}" style="border-radius: 6px;">
+                      <a href="${b.url}" target="_blank" style="display: inline-block; padding: 12px 26px; font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: bold; color: ${b.textColor}; text-decoration: none; border-radius: 6px;">
+                        ${b.label}
+                      </a>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>`;
+        }
+        if (b.type === 'footer') {
+          return `
+            <tr>
+              <td style="background-color: #f8fafc; border-top: 1px solid #e2e8f0; padding: 18px 30px; color: #64748b; font-size: 13px; line-height: 1.5; font-family: Arial, Helvetica, sans-serif;">
+                ${nl2br(b.content)}
+              </td>
+            </tr>`;
+        }
+        if (b.type === 'raw') {
+          return `
+            <tr>
+              <td style="padding: 10px 30px; font-family: Arial, Helvetica, sans-serif;">
+                ${b.html}
+              </td>
+            </tr>`;
+        }
+        return '';
+      }).join('');
+
+      return `<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color: ${state.bgColor}; padding: 24px 10px; font-family: Arial, Helvetica, sans-serif;">
+  <tr>
+    <td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 8px; overflow: hidden; border: 1px solid #e2e8f0;">
+        ${rowsHtml}
+      </table>
+    </td>
+  </tr>
+</table>`;
+    }
+
+    function renderPreview() {
+      document.getElementById('email-render-area').innerHTML = generarTablaEmail();
+    }
+
+    // --- ACCIONES DE EXPORTACIÓN E IMPORTACIÓN ---
+    // Replica exactamente abrir el HTML en el navegador, hacer Ctrl+A y Ctrl+C
+    function copiarComoCtrlA() {
+      const area = document.getElementById('email-render-area');
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(area);
+      selection.removeAllRanges();
+      selection.addRange(range);
+
+      try {
+        document.execCommand('copy');
+        selection.removeAllRanges();
+        mostrarToast('✅ ¡Copiado! Andá al borrador de Gmail y apretá Ctrl + V');
+      } catch (err) {
+        selection.removeAllRanges();
+        mostrarToast('⚠️ No se pudo copiar automático. Usá "Descargar .html".');
+      }
+    }
+
+    function descargarHTML() {
+      const fullHtml = `<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Plantilla YAMM</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: ${state.bgColor};">
+${generarTablaEmail()}
+</body>
+</html>`;
+
+      const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'plantilla-yamm.html';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      mostrarToast('✅ Archivo plantilla-yamm.html descargado');
+    }
+
+    function abrirModalImportar() {
+      document.getElementById('htmlImportTextarea').value = '';
+      document.getElementById('modalImportar').classList.add('open');
+    }
+
+    function cerrarModalImportar() {
+      document.getElementById('modalImportar').classList.remove('open');
+    }
+
+    function confirmarImportarHTML() {
+      const code = document.getElementById('htmlImportTextarea').value.trim();
+      if (!code) return;
+      state.blocks.push({ id: Date.now(), type: 'raw', html: code });
+      guardarEstado();
+      renderBuilder();
+      renderPreview();
+      cerrarModalImportar();
+      mostrarToast('✅ HTML agregado como bloque editable');
+    }
+
+    function reiniciarPlantilla() {
+      if (confirm('¿Querés vaciar los bloques actuales para empezar una plantilla desde cero?')) {
+        state.blocks = [
+          { id: Date.now(), type: 'text', content: 'Hola <b>{{Nombre}}</b>,\n\nEscribí acá tu mensaje...' }
+        ];
+        guardarEstado();
+        renderBuilder();
+        renderPreview();
+      }
+    }
+
+    function escapeHtml(str) {
+      return (str || '').replace(/&/g, '&').replace(/</g, '<').replace(/>/g, '>');
+    }
+    function escapeAttr(str) {
+      return (str || '').replace(/&/g, '&').replace(/"/g, '"').replace(/</g, '<').replace(/>/g, '>');
+    }
+
+    function mostrarToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    // Inicializar
+    cargarGuardado();
+    renderChips();
+    renderBuilder();
+    renderPreview();
+  </script>
+</body>
+</html>
